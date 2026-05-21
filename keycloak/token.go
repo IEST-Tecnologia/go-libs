@@ -10,7 +10,9 @@ import (
 	"strings"
 )
 
-// IntrospectToken faz a introspecção de um token de acesso do usuário
+// IntrospectToken calls the OpenID Connect token introspection endpoint to
+// validate a user-supplied access token and return its claims. The client
+// credentials are sent as form parameters as required by the spec.
 func (c *Client) IntrospectToken(ctx context.Context, userAccessToken string) (*TokenIntrospectionResponse, error) {
 	introspectURL := fmt.Sprintf("%s/realms/%s/protocol/openid-connect/token/introspect",
 		c.config.URL, c.config.Realm)
@@ -46,8 +48,13 @@ func (c *Client) IntrospectToken(ctx context.Context, userAccessToken string) (*
 	return &introspectionResp, nil
 }
 
-// UserHasRole verifica se o usuário (através do seu token) possui uma role/permissão específica
-// usando o endpoint de autorização UMA do Keycloak
+// UserHasRole checks whether the user identified by userAccessToken holds the
+// given permission using Keycloak's UMA token endpoint in decision mode.
+// It returns false (without an error) for 401/403 responses, and an error for
+// any unexpected status code.
+//
+// permission should be the resource or scope name as configured in Keycloak,
+// e.g. "my-resource" or "my-resource#read".
 func (c *Client) UserHasRole(ctx context.Context, userAccessToken, permission string) (bool, error) {
 	tokenURL := fmt.Sprintf("%s/realms/%s/protocol/openid-connect/token",
 		c.config.URL, c.config.Realm)

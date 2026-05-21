@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// GetUserGroups returns the groups a user belongs to.
+// GetUserGroups returns all groups the given user belongs to.
 func (c *Client) GetUserGroups(ctx context.Context, userID string) ([]Group, error) {
 	groupsURL := fmt.Sprintf("%s/admin/realms/%s/users/%s/groups",
 		c.config.URL, c.config.Realm, userID)
@@ -33,8 +33,9 @@ func (c *Client) GetUserGroups(ctx context.Context, userID string) ([]Group, err
 	return groups, nil
 }
 
-// GetUserFirstGroupName returns the root group name of the user's first group.
-// For nested groups (e.g. "/TI/Desenvolvimento"), only the root is returned (e.g. "TI").
+// GetUserFirstGroupName returns the root segment of the path of the user's first
+// group. For a nested path such as "/TI/Desenvolvimento" it returns "TI".
+// If the user belongs to no groups it returns "Sem Departamento".
 func (c *Client) GetUserFirstGroupName(ctx context.Context, userID string) (string, error) {
 	groups, err := c.GetUserGroups(ctx, userID)
 	if err != nil {
@@ -53,6 +54,8 @@ func (c *Client) GetUserFirstGroupName(ctx context.Context, userID string) (stri
 	return rootGroup, nil
 }
 
+// extractRootGroupFromPath returns the first path segment of a Keycloak group
+// path (e.g. "/TI/Desenvolvimento" → "TI", "/TI" → "TI").
 func extractRootGroupFromPath(path string) string {
 	trimmedPath := strings.TrimPrefix(path, "/")
 	if trimmedPath == "" {
@@ -61,7 +64,7 @@ func extractRootGroupFromPath(path string) string {
 	return strings.SplitN(trimmedPath, "/", 2)[0]
 }
 
-// GetGroupMembers busca todos os membros de um grupo específico
+// GetGroupMembers returns all direct members of the given group.
 func (c *Client) GetGroupMembers(ctx context.Context, groupID string) ([]User, error) {
 	membersURL := fmt.Sprintf("%s/admin/realms/%s/groups/%s/members",
 		c.config.URL, c.config.Realm, groupID)
@@ -85,7 +88,7 @@ func (c *Client) GetGroupMembers(ctx context.Context, groupID string) ([]User, e
 	return members, nil
 }
 
-// GetGroupSubgroups busca todos os subgrupos de um grupo específico
+// GetGroupSubgroups returns the immediate child groups of the given group.
 func (c *Client) GetGroupSubgroups(ctx context.Context, groupID string) ([]Group, error) {
 	subgroupsURL := fmt.Sprintf("%s/admin/realms/%s/groups/%s/children",
 		c.config.URL, c.config.Realm, groupID)
@@ -109,7 +112,9 @@ func (c *Client) GetGroupSubgroups(ctx context.Context, groupID string) ([]Group
 	return subgroups, nil
 }
 
-// GetAllGroupMembersRecursive busca todos os membros de um grupo incluindo subgrupos recursivamente
+// GetAllGroupMembersRecursive returns the IDs of all members of the given group
+// and every nested subgroup, with duplicates removed. Errors fetching a
+// particular subgroup are printed as warnings and do not abort the traversal.
 func (c *Client) GetAllGroupMembersRecursive(ctx context.Context, groupID string) ([]string, error) {
 	memberIDsMap := make(map[string]bool)
 
@@ -151,7 +156,9 @@ func (c *Client) GetAllGroupMembersRecursive(ctx context.Context, groupID string
 	return memberIDs, nil
 }
 
-// GetUserGroupMemberIDs busca os IDs de todos os membros do grupo raiz do usuário
+// GetUserGroupMemberIDs returns the IDs of all users that share the same root
+// group as the given user, including members of any nested subgroups.
+// Returns an empty slice if the user belongs to no groups.
 func (c *Client) GetUserGroupMemberIDs(ctx context.Context, userID string) ([]string, error) {
 	groups, err := c.GetUserGroups(ctx, userID)
 	if err != nil {

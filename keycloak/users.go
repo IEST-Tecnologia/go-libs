@@ -9,7 +9,8 @@ import (
 	"net/url"
 )
 
-// GetUserByUsername fetches a user by their exact username.
+// GetUserByUsername fetches the user with the given username using an exact-match
+// query. Returns an error if no user is found.
 func (c *Client) GetUserByUsername(ctx context.Context, username string) (*User, error) {
 	usersURL := fmt.Sprintf("%s/admin/realms/%s/users?username=%s&exact=true",
 		c.config.URL, c.config.Realm, url.QueryEscape(username))
