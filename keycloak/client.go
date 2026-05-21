@@ -114,7 +114,7 @@ func NewClient(cfg *KeycloakConfig) *Client {
 	return &Client{
 		config: cfg,
 		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout: 15 * time.Second,
 		},
 	}
 }
